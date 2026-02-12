@@ -1,112 +1,86 @@
-from flask import Flask, request, jsonify
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import func
-from functools import wraps
-from datetime import datetime
+# Makhana Ordering API
 
-app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'  # Replace this with the actual URI for your database
-db = SQLAlchemy(app)
+A Flask-based backend for your **Makhana** food brand that supports:
+- Viewing all SKUs/products
+- Placing customer orders
+- Tracking order status and timeline
+- Recording payments for placed orders
 
-# Define the models
-class ProductMeta(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    productName = db.Column(db.String(100), nullable=False)
-    onboardInventoryDate = db.Column(db.DateTime, nullable=False)
-    sellerID = db.Column(db.Integer, db.ForeignKey('sellerMeta.id'), nullable=False)
+## Tech Stack
+- Python 3
+- Flask
+- Flask-SQLAlchemy
+- SQLite (default local database)
 
-class SellerMeta(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    sellerName = db.Column(db.String(100), nullable=False)
-    sellerGST = db.Column(db.String(15), nullable=False, unique=True)
-    onboardingDate = db.Column(db.DateTime, nullable=False)
-    products = db.relationship('ProductMeta', backref='seller', lazy=True)
+## Setup
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
 
-class InventoryLog(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    addInventoryDate = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    productID = db.Column(db.Integer, db.ForeignKey('productMeta.id'), nullable=False)
-    warehouseID = db.Column(db.Integer, nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
-    category = db.Column(db.String(50), nullable=False)
+Server runs at `http://127.0.0.1:5000`.
 
-class RoleMapping(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    UID = db.Column(db.String(50), nullable=False)
-    role = db.Column(db.String(50), nullable=False)
+## API Endpoints
 
-# Decorator for role-based access control
-def role_required(*roles):
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            # Replace this with your actual user authentication mechanism
-            user_uid = 'user123'
-            user_role = RoleMapping.query.filter_by(UID=user_uid).first().role
-            if user_role not in roles:
-                return jsonify({'error': 'Unauthorized access'}), 403
-            return func(*args, **kwargs)
-        return wrapper
-    return decorator
+### 1) Health check
+`GET /health`
 
-# API to get available products from a seller in various weeks
-@app.route('/get_products', methods=['GET'])
-@role_required('PM', 'RM')
-def get_products():
-    start_date = datetime.strptime(request.args.get('start_date'), '%Y-%m-%d')
-    end_date = datetime.strptime(request.args.get('end_date'), '%Y-%m-%d')
-    seller_name = request.args.get('seller_name')
+### 2) View all SKUs
+`GET /skus`
 
-    result = (
-        db.session.query(
-            func.strftime('%U', InventoryLog.addInventoryDate).label('week'),
-            func.sum(InventoryLog.quantity).label('total_quantity')
-        )
-        .join(ProductMeta)
-        .join(SellerMeta)
-        .filter(SellerMeta.sellerName == seller_name)
-        .filter(InventoryLog.addInventoryDate.between(start_date, end_date))
-        .group_by('week')
-        .all()
-    )
+### 3) Place an order
+`POST /orders`
 
-    response = {f'W{row.week}': row.total_quantity for row in result}
+Example request body:
+```json
+{
+  "customer_name": "Rahul Singh",
+  "customer_phone": "9999999999",
+  "shipping_address": "Sector 62, Noida",
+  "items": [
+    {"sku_id": 1, "quantity": 2},
+    {"sku_id": 2, "quantity": 1}
+  ]
+}
+```
 
-    return jsonify(response)
+### 4) Get order details
+`GET /orders/<order_id>`
 
-# API to register a new seller and its first product
-@app.route('/register_seller', methods=['POST', 'PUT'])
-@role_required('PM', 'RM')
-def register_seller():
-    data = request.json
+### 5) Track order timeline
+`GET /orders/<order_id>/track`
 
-    new_seller = SellerMeta(
-        sellerName=data['seller_name'],
-        sellerGST=data['seller_gst'],
-        onboardingDate=datetime.utcnow()
-    )
-    db.session.add(new_seller)
-    db.session.commit()
+### 6) Update order status (for operations/admin flow)
+`PATCH /orders/<order_id>/status`
 
-    new_product = ProductMeta(
-        productName=data['product_name'],
-        onboardInventoryDate=datetime.utcnow(),
-        sellerID=new_seller.id
-    )
-    db.session.add(new_product)
+Example:
+```json
+{
+  "status": "shipped",
+  "note": "Order handed over to courier"
+}
+```
 
-    initial_inventory = InventoryLog(
-        productID=new_product.id,
-        warehouseID=data['warehouse_id'],
-        quantity=100,
-        category=data['category']
-    )
-    db.session.add(initial_inventory)
+### 7) Make payment
+`POST /orders/<order_id>/payment`
 
-    db.session.commit()
+Example:
+```json
+{
+  "amount": 617.00,
+  "method": "upi"
+}
+```
 
-    return jsonify({'message': 'Seller and product registered successfully'})
+## Seed Data
+On first run, the app creates sample Makhana SKUs automatically:
+- Classic Roasted Makhana
+- Peri Peri Makhana
+- Cheese & Herbs Makhana
+- Mint Makhana
 
-if __name__ == '__main__':
-    db.create_all()
-    app.run(debug=True)
+## Notes
+- Payment API currently records successful payments directly (mocked payment processing).
+- You can integrate real payment gateways later (Razorpay/Stripe/etc.) by replacing the payment logic in `POST /orders/<id>/payment`.
