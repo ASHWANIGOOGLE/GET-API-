@@ -1,15 +1,17 @@
 # Makhana Ordering API + Web App
 
-This project now includes:
-- A Flask backend API for SKUs, orders, tracking, and payments
-- A simple browser-based dashboard to use the app visually
+This project includes:
+- Flask backend APIs for SKUs, orders, tracking, and payments
+- Browser dashboard UI
 
-## Where you will see the application
-After running the server, open:
-- **http://127.0.0.1:5000/** → full web application UI
-- **http://127.0.0.1:5000/skus** → raw SKU API response
+## If `http://127.0.0.1:5000/` is not working
+Most common reasons are:
+1. App server is not started
+2. Dependencies are not installed
+3. App is running on a different host/port
 
-## Setup
+Use this exact flow:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
@@ -17,12 +19,23 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Main features
-- View all Makhana SKUs
-- Place a new order
-- Check order details
-- Track order timeline
-- Make payment for an order
+When server starts, open any one:
+- `http://127.0.0.1:5000/`
+- `http://localhost:5000/`
+
+The app now binds to `0.0.0.0:5000`, so it also works from mapped/container ports.
+
+## Health check
+If UI does not load, test API directly:
+
+```bash
+curl http://127.0.0.1:5000/health
+```
+
+Expected response:
+```json
+{"status":"ok","service":"makhana-ordering-api"}
+```
 
 ## API Endpoints
 - `GET /` Web UI
@@ -33,16 +46,3 @@ python app.py
 - `GET /orders/<order_id>/track`
 - `PATCH /orders/<order_id>/status`
 - `POST /orders/<order_id>/payment`
-
-## Example order body
-```json
-{
-  "customer_name": "Rahul Singh",
-  "customer_phone": "9999999999",
-  "shipping_address": "Sector 62, Noida",
-  "items": [
-    {"sku_id": 1, "quantity": 2},
-    {"sku_id": 2, "quantity": 1}
-  ]
-}
-```
