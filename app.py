@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
@@ -73,6 +73,12 @@ def seed_skus():
         db.session.add(SKU(name=name, description=description, price=price, stock=stock))
     db.session.commit()
 
+
+
+
+@app.route("/", methods=["GET"])
+def home_page():
+    return render_template("index.html")
 
 @app.route("/health", methods=["GET"])
 def health_check():

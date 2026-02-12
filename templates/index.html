@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makhana Orders</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Makhana Ordering Dashboard</h1>
+    <p>Browse SKUs, place orders, pay, and track status.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Available SKUs</h2>
+      <button id="refresh-skus">Refresh SKUs</button>
+      <div id="sku-list" class="cards"></div>
+    </section>
+
+    <section>
+      <h2>Place Order</h2>
+      <form id="order-form">
+        <input name="customer_name" placeholder="Customer name" required />
+        <input name="customer_phone" placeholder="Phone" required />
+        <input name="shipping_address" placeholder="Shipping address" required />
+        <textarea name="items_json" placeholder='Items JSON e.g. [{"sku_id":1,"quantity":2}]' required></textarea>
+        <button type="submit">Create Order</button>
+      </form>
+      <pre id="order-result"></pre>
+    </section>
+
+    <section>
+      <h2>Track / Details / Payment</h2>
+      <div class="row">
+        <input id="order-id" placeholder="Order ID" />
+        <button id="load-order">Get Order</button>
+        <button id="track-order">Track Order</button>
+      </div>
+      <div class="row">
+        <input id="payment-amount" placeholder="Amount" />
+        <input id="payment-method" placeholder="Method (upi/card)" />
+        <button id="pay-order">Pay Order</button>
+      </div>
+      <pre id="order-info"></pre>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

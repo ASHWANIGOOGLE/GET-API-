@@ -1,16 +1,13 @@
-# Makhana Ordering API
+# Makhana Ordering API + Web App
 
-A Flask-based backend for your **Makhana** food brand that supports:
-- Viewing all SKUs/products
-- Placing customer orders
-- Tracking order status and timeline
-- Recording payments for placed orders
+This project now includes:
+- A Flask backend API for SKUs, orders, tracking, and payments
+- A simple browser-based dashboard to use the app visually
 
-## Tech Stack
-- Python 3
-- Flask
-- Flask-SQLAlchemy
-- SQLite (default local database)
+## Where you will see the application
+After running the server, open:
+- **http://127.0.0.1:5000/** → full web application UI
+- **http://127.0.0.1:5000/skus** → raw SKU API response
 
 ## Setup
 ```bash
@@ -20,20 +17,24 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Server runs at `http://127.0.0.1:5000`.
+## Main features
+- View all Makhana SKUs
+- Place a new order
+- Check order details
+- Track order timeline
+- Make payment for an order
 
 ## API Endpoints
+- `GET /` Web UI
+- `GET /health`
+- `GET /skus`
+- `POST /orders`
+- `GET /orders/<order_id>`
+- `GET /orders/<order_id>/track`
+- `PATCH /orders/<order_id>/status`
+- `POST /orders/<order_id>/payment`
 
-### 1) Health check
-`GET /health`
-
-### 2) View all SKUs
-`GET /skus`
-
-### 3) Place an order
-`POST /orders`
-
-Example request body:
+## Example order body
 ```json
 {
   "customer_name": "Rahul Singh",
@@ -45,42 +46,3 @@ Example request body:
   ]
 }
 ```
-
-### 4) Get order details
-`GET /orders/<order_id>`
-
-### 5) Track order timeline
-`GET /orders/<order_id>/track`
-
-### 6) Update order status (for operations/admin flow)
-`PATCH /orders/<order_id>/status`
-
-Example:
-```json
-{
-  "status": "shipped",
-  "note": "Order handed over to courier"
-}
-```
-
-### 7) Make payment
-`POST /orders/<order_id>/payment`
-
-Example:
-```json
-{
-  "amount": 617.00,
-  "method": "upi"
-}
-```
-
-## Seed Data
-On first run, the app creates sample Makhana SKUs automatically:
-- Classic Roasted Makhana
-- Peri Peri Makhana
-- Cheese & Herbs Makhana
-- Mint Makhana
-
-## Notes
-- Payment API currently records successful payments directly (mocked payment processing).
-- You can integrate real payment gateways later (Razorpay/Stripe/etc.) by replacing the payment logic in `POST /orders/<id>/payment`.
